@@ -204,8 +204,8 @@ impl FileSystemCore {
         loop {
             let block = &self.blocks[dir as usize];
             let entries = &block.entries()[..block.entry_count()];
-            match entries.binary_search_by_key(name, |entry| entry.name) {
-                Ok(index) => return Ok(PathEntry::new(dir, index as u16)),
+            return match entries.binary_search_by_key(name, |entry| entry.name) {
+                Ok(index) => Ok(PathEntry::new(dir, index as u16)),
                 Err(index) => {
                     if index == entries.len()
                         && let Some(next) = block.metadata().get_next_block()
@@ -213,7 +213,7 @@ impl FileSystemCore {
                         dir = next.get();
                         continue;
                     }
-                    return Err(PathEntry::new(dir, index as u16));
+                    Err(PathEntry::new(dir, index as u16))
                 }
             }
         }

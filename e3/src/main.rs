@@ -114,7 +114,7 @@ struct FileSystemCore {
 impl FileSystemCore {
     const BLOCK_COUNT: usize = 4096;
     const ROOT_DIR: u16 = 0;
-    const FREE_ENTRY_NAME: &[u8; 16] = &[0; 16];
+    const FREE_ENTRY_NAME: &[u8; 30] = &[0; 30];
 
     fn new() -> Self {
         let mut blocks = [FileBlock([0; BLOCK_SIZE]); Self::BLOCK_COUNT];
@@ -187,7 +187,7 @@ impl FileSystemCore {
                 *self.get_path_entry_mut(&new_entry).unwrap() = last_entry_item;
             }
         }
-        let entries: &mut [([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+        let entries: &mut [([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
             &mut *self.blocks[entry.dir_block_id as usize].raw_data_mut().as_mut_ptr().cast()
         };
         entries.copy_within(entry.entry_id as usize..end_index, entry.entry_id as usize + 1);
@@ -217,7 +217,7 @@ impl FileSystemCore {
             self.blocks[entry.dir_block_id as usize].metadata_mut().set_size(size - 32);
         }
         let end_index = (size / 32) as usize;
-        let entries: &mut [([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+        let entries: &mut [([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
             &mut *self.blocks[entry.dir_block_id as usize].raw_data_mut().as_mut_ptr().cast()
         };
         entries.copy_within(entry.entry_id as usize + 1..end_index, entry.entry_id as usize);
@@ -227,11 +227,11 @@ impl FileSystemCore {
         false
     }
 
-    fn dir_try_create_path_entry(&mut self, mut dir_block_id: u16, name: &[u8; 16], entry_id: NonZeroU16) -> Result<PathEntry, Option<PathEntry>> {
+    fn dir_try_create_path_entry(&mut self, mut dir_block_id: u16, name: &[u8; 30], entry_id: NonZeroU16) -> Result<PathEntry, Option<PathEntry>> {
         let insert_index = loop {
             let current_block = &mut self.blocks[dir_block_id as usize];
             let current_items = (current_block.metadata().get_size() / 32) as usize;
-            let entries: &[([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+            let entries: &[([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
                 &*current_block.raw_data().as_ptr().cast()
             };
             let entries = &entries[..current_items];
@@ -267,11 +267,11 @@ impl FileSystemCore {
         Ok(result)
     }
 
-    fn dir_find_path_entry(&self, mut dir_block_id: u16, name: &[u8; 16]) -> Option<PathEntry> {
+    fn dir_find_path_entry(&self, mut dir_block_id: u16, name: &[u8; 30]) -> Option<PathEntry> {
         loop {
             let current_block = &self.blocks[dir_block_id as usize];
             let current_items = (current_block.metadata().get_size() / 32) as usize;
-            let entries: &[([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+            let entries: &[([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
                 &*current_block.raw_data().as_ptr().cast()
             };
             let entries = &entries[..current_items];
@@ -287,7 +287,7 @@ impl FileSystemCore {
         }
     }
 
-    fn dir_get_entries(&self, dir_block_id: u16) -> Option<Vec<([u8; 16], NonZeroU16)>> {
+    fn dir_get_entries(&self, dir_block_id: u16) -> Option<Vec<([u8; 30], NonZeroU16)>> {
         let mut entries = Vec::new();
         let mut current_block_id = dir_block_id;
         loop {
@@ -296,7 +296,7 @@ impl FileSystemCore {
             }
             let current_block = &self.blocks[current_block_id as usize];
             let current_items = (current_block.metadata().get_size() / 32) as usize;
-            let block_entries: &[([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+            let block_entries: &[([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
                 &*current_block.raw_data().as_ptr().cast()
             };
             entries.extend_from_slice(&block_entries[..current_items]);
@@ -309,7 +309,7 @@ impl FileSystemCore {
         Some(entries)
     }
 
-    fn get_path_entry(&self, entry: &PathEntry) -> Option<&([u8; 16], NonZeroU16)> {
+    fn get_path_entry(&self, entry: &PathEntry) -> Option<&([u8; 30], NonZeroU16)> {
         if entry.dir_block_id as usize >= Self::BLOCK_COUNT {
             return None;
         }
@@ -318,13 +318,13 @@ impl FileSystemCore {
         if entry.entry_id as usize >= current_items {
             return None;
         }
-        let entries: &[([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+        let entries: &[([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
             &*block.raw_data().as_ptr().cast()
         };
         Some(&entries[entry.entry_id as usize])
     }
 
-    fn get_path_entry_mut(&mut self, entry: &PathEntry) -> Option<&mut ([u8; 16], NonZeroU16)> {
+    fn get_path_entry_mut(&mut self, entry: &PathEntry) -> Option<&mut ([u8; 30], NonZeroU16)> {
         if entry.dir_block_id as usize >= Self::BLOCK_COUNT {
             return None;
         }
@@ -333,7 +333,7 @@ impl FileSystemCore {
         if entry.entry_id as usize >= current_items {
             return None;
         }
-        let entries: &mut [([u8; 16], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
+        let entries: &mut [([u8; 30], NonZeroU16); FileBlock::DATA_SIZE / 32] = unsafe {
             &mut *block.raw_data_mut().as_mut_ptr().cast()
         };
         Some(&mut entries[entry.entry_id as usize])

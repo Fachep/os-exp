@@ -1,0 +1,7 @@
+[package]
+name = "e3"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+bitflags = "2.13.2"
